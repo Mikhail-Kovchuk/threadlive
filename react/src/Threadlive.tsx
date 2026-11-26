@@ -16,7 +16,7 @@ import {
 import { checkFiles } from './attachments.js';
 import { findLast, useAttention, useChat, useDocumentVisible, useLatest, useMediaQuery } from './hooks.js';
 import { Composer, EmailCard, Header, Launcher, MessageList, Preview, Welcome, agentLabel } from './parts.js';
-import { DEFAULT_TEXTS } from './texts.js';
+import { textsFor } from './texts.js';
 import { createHttpTransport } from './transport.js';
 import { useTurnstile } from './turnstile.js';
 import type { ThreadliveHandle, ThreadliveProps, ThreadliveTheme } from './types.js';
@@ -53,7 +53,6 @@ export const Threadlive = forwardRef<ThreadliveHandle, ThreadliveProps>(function
 
 const Widget = forwardRef<ThreadliveHandle, ThreadliveProps>(function Widget(props, ref) {
   const { theme, position = 'right', logo, agents = [], fallbackUrl, launcher = 'pill', launcherIcon } = props;
-  const texts = { ...DEFAULT_TEXTS, ...props.texts };
 
   // Read through refs: an inline function from the host must not rebuild the
   // transport, or restart polling, on every render of the host.
@@ -86,8 +85,13 @@ const Widget = forwardRef<ThreadliveHandle, ThreadliveProps>(function Widget(pro
   // needs Turnstile's token. A stable function over a ref joins the two.
   const turnstileToken = useRef<() => Promise<string | undefined>>(async () => undefined);
   const getTurnstileToken = useCallback(() => turnstileToken.current(), []);
-  const chat = useChat({ transport, open, visible, getContext, getTurnstileToken });
+  // The quick answers opened, sent with the messages: the managers see them.
+  const openedFaq = useRef<string[]>([]);
+  const getOpenedFaq = useCallback(() => openedFaq.current, []);
+  const chat = useChat({ transport, open, visible, getContext, getTurnstileToken, getOpenedFaq });
   const { state, unread } = chat;
+  // The visitor's language, as the backend chose it (config threadlive.language).
+  const texts = { ...textsFor(state.bootstrap?.languages), ...props.texts };
   const turnstileSiteKey = state.conversation === null ? (state.bootstrap?.turnstile_site_key ?? null) : null;
   const turnstile = useTurnstile(turnstileSiteKey);
   turnstileToken.current = turnstile.getToken;
@@ -296,6 +300,11 @@ const Widget = forwardRef<ThreadliveHandle, ThreadliveProps>(function Widget(pro
                     agents={agents}
                     topics={props.topics ?? bootstrap.topics ?? []}
                     onTopic={bootstrap.can_write ? (topic) => sendMessage(topic) : null}
+                    faq={props.faq ?? bootstrap.faq ?? []}
+                    onFaqOpen={(id) => {
+                      if (!openedFaq.current.includes(id)) openedFaq.current = [...openedFaq.current, id];
+                    }}
+                    onWriteToUs={bootstrap.can_write ? () => inputRef.current?.focus() : null}
                     onContinue={hasHistory ? () => setView('chat') : null}
                     last={
                       lastMessage

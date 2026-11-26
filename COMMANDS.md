@@ -17,6 +17,8 @@ appear.
 | `php artisan threadlive:status` | The webhook as Telegram sees it (last error, pending updates), conversation counts, messages not delivered |
 | `php artisan threadlive:retry-failed` | Send again the visitor messages delivery gave up on (the dashboard's "⚠️ Not delivered"). `--conversation=12` for one |
 | `php artisan threadlive:test` | Open a test topic in the group, post in it, close it |
+| `php artisan threadlive:faq import faq.json` | Replace the widget's quick answers (checked whole; with a mistake nothing changes). Translates what is missing when `faq.translate` is on |
+| `php artisan threadlive:faq export [faq.json]` | Print (or write) the current FAQ |
 | `php artisan threadlive:maintain` | Auto-close, delete old topics, "⏰ waiting" alerts, e-mail unread replies, dashboard. Scheduled every 5 min by the package |
 | `php artisan vendor:publish --tag=threadlive-views` | Copy the offline e-mail's views to `resources/views/vendor/threadlive` to reword or restyle it (its strings also go through `__()`, so `lang/{locale}.json` translates them) |
 | `php artisan threadlive:prune` | Delete conversations past `retention_days` with their files and topics. Scheduled daily |
@@ -28,10 +30,14 @@ appear.
 
 | Command | What it does |
 |---|---|
+| ⚙️ Actions (button on the visitor card) | Opens buttons in place: 🌐 translation per language / 🚫 Off, one button per command (asks for its argument), ← Back |
+| `/menu` | In a topic: the same buttons posted at the bottom (with 🙋 Take / ✅ Close); the `/menu` message and the previous panel are removed |
 | `/close` | In a conversation's topic: close it (the visitor sees "Conversation closed") |
 | `/translate` | In a topic: translation on for this conversation — visitor messages arrive with a translation into the default language, replies go out in the visitor's language. Again: off |
 | `/translate ru` | The same into another language from `translation.languages` |
 | `/translate off` | Translation off for this conversation |
+| `/faq` | Anywhere: the bot sends the current `faq.json` (the widget's quick answers) |
+| `faq.json` sent with the caption `/faq` | Replaces the FAQ; the bot answers ✅ with a count, or ❌ with what is wrong (then nothing changes) |
 | `/find 12` · `/find anna@example.com` · `/find refund` | Anywhere: conversations by number, e-mail, name or words from the messages — newest 10, each linked to its topic |
 | `// text` | An internal note: stays in the topic, never reaches the visitor |
 | `/<your command> <argument>` | The app's own commands (`config('threadlive.commands')`), e.g. `/invoice INV-1042`; without an argument the bot asks for it |

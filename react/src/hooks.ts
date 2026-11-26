@@ -176,6 +176,8 @@ interface UseChatOptions {
   getContext: { current: (() => Record<string, unknown>) | undefined };
   /** Cloudflare Turnstile's token, asked for while there is no conversation yet. */
   getTurnstileToken?: () => Promise<string | undefined>;
+  /** Ids of the quick answers opened so far, sent with each message. */
+  getOpenedFaq?: () => string[];
 }
 
 /**
@@ -197,7 +199,7 @@ interface UseChatOptions {
  * wrote last (status waiting). Idle: no input for poll_ms.idle_after — in a
  * hidden tab that is simply time since they left it.
  */
-export function useChat({ transport, open, visible, getContext, getTurnstileToken }: UseChatOptions) {
+export function useChat({ transport, open, visible, getContext, getTurnstileToken, getOpenedFaq }: UseChatOptions) {
   const [state, dispatch] = useReducer(chatReducer, initialChatState);
   const latest = useLatest(state);
   const [attempt, setAttempt] = useState(0);
@@ -337,12 +339,14 @@ export function useChat({ transport, open, visible, getContext, getTurnstileToke
       }
 
       try {
+        const faq = getOpenedFaq?.() ?? [];
         const context = {
           // Without the #fragment: sign-in flows keep tokens there
           // (#access_token=…), and it would end up in the support group.
           url: window.location.href.split('#')[0] ?? '',
           title: document.title,
           attributes: getContext.current?.() ?? {},
+          ...(faq.length > 0 ? { faq } : {}),
         };
         const turnstileToken = !hasConversation() && getTurnstileToken ? await getTurnstileToken() : undefined;
         const result = await transport.send({
@@ -369,7 +373,7 @@ export function useChat({ transport, open, visible, getContext, getTurnstileToke
         }
       }
     },
-    [transport, getContext, getTurnstileToken, latest],
+    [transport, getContext, getTurnstileToken, getOpenedFaq, latest],
   );
 
   // The conversation gone on the server (pruned, or the visitor signed out):

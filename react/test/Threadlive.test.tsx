@@ -573,6 +573,90 @@ describe('Threadlive', () => {
     });
   });
 
+  describe('quick answers', () => {
+    const faq = [
+      { id: 'invoice', question: 'Where is my invoice?', answer: 'Account → Invoices.\nEach has a PDF.' },
+      { id: 'hours', question: 'When do you answer?', answer: 'From 9 to 18.' },
+    ];
+
+    it('opens one answer at a time, without asking the server', async () => {
+      const transport = fakeTransport(boot({ faq }));
+      render(<Threadlive transport={transport} />);
+      await openChat();
+
+      const invoice = screen.getByRole('button', { name: 'Where is my invoice?' });
+      expect(invoice.getAttribute('aria-expanded')).toBe('false');
+      fireEvent.click(invoice);
+
+      expect(invoice.getAttribute('aria-expanded')).toBe('true');
+      expect(screen.getByText(/Account → Invoices\./)).toBeTruthy();
+
+      fireEvent.click(screen.getByRole('button', { name: 'When do you answer?' }));
+      expect(screen.queryByText(/Account → Invoices\./)).toBeNull();
+      expect(screen.getByText('From 9 to 18.')).toBeTruthy();
+      expect(transport.send).not.toHaveBeenCalled();
+    });
+
+    it('leads to the message field, and tells the managers what was read', async () => {
+      const transport = fakeTransport(boot({ faq }));
+      render(<Threadlive transport={transport} />);
+      await openChat();
+
+      fireEvent.click(screen.getByRole('button', { name: 'When do you answer?' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Where is my invoice?' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Still need help? Write to us' }));
+      expect(document.activeElement).toBe(screen.getByLabelText('Your message'));
+
+      type('Still no invoice');
+      await waitFor(() => expect(transport.send).toHaveBeenCalled());
+      expect(transport.send.mock.calls[0]?.[0].context?.faq).toEqual(['hours', 'invoice']);
+    });
+
+    it('sends no faq with a message when none was opened', async () => {
+      const transport = fakeTransport(boot({ faq }));
+      render(<Threadlive transport={transport} />);
+      await openChat();
+
+      type('Hello');
+      await waitFor(() => expect(transport.send).toHaveBeenCalled());
+      expect(transport.send.mock.calls[0]?.[0].context).not.toHaveProperty('faq');
+    });
+
+    it('takes the page\'s own list over the server\'s', async () => {
+      render(<Threadlive transport={fakeTransport(boot({ faq }))} faq={[{ id: 'own', question: 'Own question', answer: 'Own' }]} />);
+      await openChat();
+
+      expect(screen.getByRole('button', { name: 'Own question' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Where is my invoice?' })).toBeNull();
+    });
+  });
+
+  describe('languages', () => {
+    it('speaks the first of the visitor\'s languages it has, the page\'s own texts on top', async () => {
+      render(<Threadlive transport={fakeTransport(boot({ languages: ['xx', 'uk', 'en'] }))} texts={{ title: 'Допомога' }} />);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Відкрити чат підтримки' }));
+
+      expect(screen.getByRole('dialog', { name: 'Допомога' })).toBeTruthy();
+      expect(screen.getByLabelText('Ваше повідомлення')).toBeTruthy();
+    });
+
+    it('prefers English when the visitor does, before their second language', async () => {
+      render(<Threadlive transport={fakeTransport(boot({ languages: ['en', 'uk'] }))} />);
+
+      expect(await launcher()).toBeTruthy();
+    });
+
+    it('falls back to English for a language it does not have, and for an older backend', async () => {
+      render(<Threadlive transport={fakeTransport(boot({ languages: ['ja'] }))} />);
+      expect(await launcher()).toBeTruthy();
+      cleanup();
+
+      render(<Threadlive transport={fakeTransport(boot())} />);
+      expect(await launcher()).toBeTruthy();
+    });
+  });
+
   describe('files', () => {
     const png = (name = 'cashier.png', size = 2000) => new File([new Uint8Array(size)], name, { type: 'image/png' });
 

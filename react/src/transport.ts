@@ -3,6 +3,7 @@ import type {
   ChatMessage,
   ChatAttachment,
   ConversationState,
+  FaqEntry,
   MessagesResult,
   SendContext,
   SendResult,
@@ -183,6 +184,10 @@ export interface DemoTransportOptions {
   topics?: string[];
   /** The header's link out, as config('threadlive.fallback') would serve it. */
   fallback?: { url: string; label: string | null } | null;
+  /** Quick answers, as a loaded faq.json would serve them. */
+  faq?: FaqEntry[];
+  /** The visitor's languages, best first (the backend reads them from the browser). Default: the browser's. */
+  languages?: string[];
 }
 
 const DEMO_REPLIES = [
@@ -206,6 +211,8 @@ export function createDemoTransport(options: DemoTransportOptions = {}): Threadl
     contextLine,
     topics = [],
     fallback = null,
+    faq = [],
+    languages,
   } = options;
 
   const messages: ChatMessage[] = [];
@@ -254,6 +261,8 @@ export function createDemoTransport(options: DemoTransportOptions = {}): Threadl
         can_write: true,
         poll_ms: { open: 1500, closed: 5000, idle: 15000, idle_after: 300000 },
         topics,
+        faq,
+        languages: languages ?? [...(typeof navigator === 'undefined' ? [] : navigator.languages), 'en'],
         fallback,
         attachments: {
           enabled: true,

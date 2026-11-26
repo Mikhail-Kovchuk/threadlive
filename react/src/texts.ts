@@ -1,3 +1,4 @@
+import { TRANSLATIONS } from './translations.js';
 import type { ThreadliveTexts } from './types.js';
 
 export const DEFAULT_TEXTS: ThreadliveTexts = {
@@ -15,6 +16,8 @@ export const DEFAULT_TEXTS: ThreadliveTexts = {
   intro: 'Write here — our team answers in this window.',
   hours: 'The support team is here {from}–{to}',
   topicsTitle: 'Start with a topic',
+  faqTitle: 'Quick answers',
+  faqWriteToUs: 'Still need help? Write to us',
   messages: 'Messages',
   you: 'You',
   yourMessage: 'Your message',
@@ -53,6 +56,21 @@ export const DEFAULT_TEXTS: ThreadliveTexts = {
   showMore: 'Show more',
   showLess: 'Show less',
 };
+
+/**
+ * The widget's copy in the first of `languages` it has (from bootstrap, best
+ * first); English otherwise. The page's own `texts` go on top.
+ */
+export function textsFor(languages: readonly string[] | undefined): ThreadliveTexts {
+  for (const language of languages ?? []) {
+    const code = language.slice(0, 2).toLowerCase();
+    // English counts too: a visitor who prefers it gets it before their second choice.
+    const texts = code === 'en' ? DEFAULT_TEXTS : TRANSLATIONS[code];
+    if (texts) return texts;
+  }
+
+  return DEFAULT_TEXTS;
+}
 
 /** Fills `{name}` placeholders; an unknown one is left as written. */
 export function format(template: string, values: Record<string, string | number>): string {

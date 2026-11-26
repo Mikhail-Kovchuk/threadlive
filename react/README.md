@@ -25,9 +25,9 @@ import { Threadlive } from 'threadlive-react';
 />
 ```
 
-Hours, topics, the header's link out, translation and attachments come from
-the backend's `config/threadlive.php`; nothing to release on the frontend
-when they change.
+Hours, topics, quick answers (FAQ), the header's link out, translation and
+attachments come from the backend; nothing to release on the frontend when
+they change.
 
 ## Make it yours
 
@@ -43,7 +43,10 @@ The look and the words belong to your site:
 />
 ```
 
-Every text has an English default (`DEFAULT_TEXTS`); pass yours to translate.
+The widget speaks the visitor's language: en, uk, ru, es, pt, de, fr and pl
+are built in (`TRANSLATIONS`), English for the rest, and the backend decides
+(`config/threadlive.php` → `language`: the browser's, or always one). Texts
+you pass in `texts` replace the built-in ones in every language.
 Every class starts with `tl-` and every colour is a `--tl-*` variable, so
 plain CSS on your site reaches anything else.
 

@@ -27,7 +27,7 @@ import {
   SendIcon,
 } from './icons.js';
 import { format } from './texts.js';
-import type { AttachmentRules, ChatMessage, SupportHours, ThreadliveTexts } from './types.js';
+import type { AttachmentRules, ChatMessage, FaqEntry, SupportHours, ThreadliveTexts } from './types.js';
 
 // --- Small helpers --------------------------------------------------------------
 
@@ -269,9 +269,25 @@ interface WelcomeProps {
   /** The conversation there already is: its last message, and the way back to it. */
   last?: { label: string; body: string; at: string } | null;
   onContinue?: (() => void) | null;
+  faq?: FaqEntry[];
+  /** An answer was opened (to tell the managers, if the visitor writes after all). */
+  onFaqOpen?: (id: string) => void;
+  /** "Still need help? Write to us" under an answer; null when the visitor cannot write. */
+  onWriteToUs?: (() => void) | null;
 }
 
-export function Welcome({ texts, hours, agents, topics, onTopic, last = null, onContinue = null }: WelcomeProps) {
+export function Welcome({
+  texts,
+  hours,
+  agents,
+  topics,
+  onTopic,
+  last = null,
+  onContinue = null,
+  faq = [],
+  onFaqOpen,
+  onWriteToUs = null,
+}: WelcomeProps) {
   return (
     <div className="tl-welcome">
       <div className="tl-welcome-intro">
@@ -304,6 +320,8 @@ export function Welcome({ texts, hours, agents, topics, onTopic, last = null, on
         <span>{format(texts.hours, { from: hours.from, to: hours.to })}</span>
       </div>
 
+      {faq.length > 0 && <FaqList faq={faq} texts={texts} onOpen={onFaqOpen} onWriteToUs={onWriteToUs} />}
+
       {onTopic && topics.length > 0 && (
         <div className="tl-topics">
           <p className="tl-topics-title">{texts.topicsTitle}</p>
@@ -316,6 +334,59 @@ export function Welcome({ texts, hours, agents, topics, onTopic, last = null, on
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+interface FaqListProps {
+  faq: FaqEntry[];
+  texts: ThreadliveTexts;
+  onOpen?: (id: string) => void;
+  onWriteToUs: (() => void) | null;
+}
+
+/** Quick answers: one open at a time, opened without asking the server. */
+function FaqList({ faq, texts, onOpen, onWriteToUs }: FaqListProps) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const baseId = useId();
+
+  return (
+    <div className="tl-faq">
+      <p className="tl-topics-title">{texts.faqTitle}</p>
+      <ul className="tl-faq-list">
+        {faq.map((entry) => {
+          const isOpen = entry.id === openId;
+          const answerId = `${baseId}-${entry.id}`;
+
+          return (
+            <li key={entry.id} className="tl-faq-item" data-open={isOpen ? 'true' : undefined}>
+              <button
+                type="button"
+                className="tl-faq-question"
+                aria-expanded={isOpen}
+                aria-controls={answerId}
+                onClick={() => {
+                  setOpenId(isOpen ? null : entry.id);
+                  if (!isOpen) onOpen?.(entry.id);
+                }}
+              >
+                <span>{entry.question}</span>
+                <ChevronDownIcon />
+              </button>
+              {isOpen && (
+                <div id={answerId} className="tl-faq-answer">
+                  <p>{entry.answer}</p>
+                  {onWriteToUs && (
+                    <button type="button" className="tl-faq-write" onClick={onWriteToUs}>
+                      {texts.faqWriteToUs}
+                    </button>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

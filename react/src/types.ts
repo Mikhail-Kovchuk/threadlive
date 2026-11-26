@@ -68,6 +68,14 @@ export interface SupportHours {
   tz: string;
 }
 
+/** A quick answer, opened on the first screen without writing to anyone. */
+export interface FaqEntry {
+  id: string;
+  question: string;
+  /** Plain text; line breaks are kept. */
+  answer: string;
+}
+
 /** GET /bootstrap: everything the widget needs before it shows anything. */
 export interface Bootstrap {
   /** False hides the widget entirely. */
@@ -85,6 +93,13 @@ export interface Bootstrap {
   poll_ms: { open: number; closed: number; idle: number; idle_after: number };
   /** Buttons on the first screen (config threadlive.topics); the `topics` prop overrides them. */
   topics: string[];
+  /**
+   * The visitor's languages, best first, then the backend's default (config
+   * threadlive.language): the widget speaks the first it has texts for.
+   */
+  languages?: string[];
+  /** Quick answers on the first screen, in the visitor's language; the `faq` prop overrides them. */
+  faq?: FaqEntry[];
   max_message_length: number;
   /** The header's "go elsewhere" button (config threadlive.fallback); null for none. */
   fallback: { url: string; label: string | null } | null;
@@ -107,6 +122,8 @@ export interface SendContext {
   title: string;
   /** What the page's `getContext` returned, e.g. `{ invoice: 'INV-1042' }`. */
   attributes: Record<string, unknown>;
+  /** Ids of the quick answers the visitor opened: the managers see them on the card. */
+  faq?: string[];
 }
 
 export interface SendInput {
@@ -156,7 +173,11 @@ export interface ThreadliveTransport {
 interface CommonProps {
   /** Overrides of the theme's CSS variables. */
   theme?: ThreadliveTheme;
-  /** Any of the widget's copy; English defaults for the rest. */
+  /**
+   * Any of the widget's copy, in every language; the rest comes in the
+   * visitor's language (en, uk, ru, es, pt, de, fr, pl built in; English for
+   * others) as the backend's config threadlive.language decides.
+   */
   texts?: Partial<ThreadliveTexts>;
   /** Corner of the screen. Default right. */
   position?: 'right' | 'left';
@@ -185,6 +206,11 @@ interface CommonProps {
    * them needs no frontend release; this overrides that list.
    */
   topics?: string[];
+  /**
+   * Quick answers on the first screen. Usually loaded on the server (a
+   * faq.json sent in the support group with /faq); this overrides that list.
+   */
+  faq?: FaqEntry[];
   /**
    * The header's link out of the widget, e.g. your Telegram support account.
    * Usually set on the server (config threadlive.fallback); this overrides it.
@@ -269,6 +295,10 @@ export interface ThreadliveTexts {
   /** {from} {to} */
   hours: string;
   topicsTitle: string;
+  /** Above the quick answers. */
+  faqTitle: string;
+  /** Under an opened answer: to the message field. */
+  faqWriteToUs: string;
   messages: string;
   you: string;
   yourMessage: string;

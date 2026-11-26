@@ -4,6 +4,17 @@ All notable changes to `threadlive-react`. The backend,
 `threadlive/threadlive-laravel`, is released with the same version numbers;
 use the two at the same version.
 
+## Unreleased
+
+- **Quick answers on the first screen** (`bootstrap.faq`, or the `faq`
+  prop): one opens at a time, without a request; "Still need help? Write to
+  us" leads to the message field, and the ids opened go with the messages
+  (`context.faq`) so the managers see them.
+- **Eight languages built in** — en, uk, ru, es, pt, de, fr, pl
+  (`TRANSLATIONS`, `textsFor()`): the widget speaks the first of
+  `bootstrap.languages` it has, English otherwise. `texts` still overrides
+  any of them. New texts: `faqTitle`, `faqWriteToUs`.
+
 ## 0.1.0 — 2026-11-19
 
 First release.
