@@ -4,6 +4,8 @@
 PLAN.md
 design/
 CLAUDE.md
+# Guides for the first host's support team (its orders, commands, hours).
+guides/
 
 # Environment / secrets
 .env
