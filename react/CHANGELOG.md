@@ -4,6 +4,11 @@ All notable changes to `threadlive-react`. The backend,
 `threadlive/threadlive-laravel`, is released with the same version numbers;
 use the two at the same version.
 
+## 0.2.1 — 2026-11-26
+
+- The widget of 0.2.0, released with the backend's 0.2.1: 0.2.0 did not
+  reach npm.
+
 ## 0.2.0 — 2026-11-26
 
 - **The AI assistant:** its own avatar — a spark on the accent colour
