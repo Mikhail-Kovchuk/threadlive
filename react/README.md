@@ -80,6 +80,21 @@ away for `poll_ms.idle_after`. Turn either off:
 <Threadlive apiUrl={apiUrl} notify={{ sound: false }} />
 ```
 
+### The AI assistant
+
+With the backend's assistant on, its replies come with their own avatar (a
+spark on your accent colour fading to violet) and an "AI" badge, three dots
+while it writes, and a "Talk to a person" button that hands the conversation
+to your managers. Your own avatar for it, or other colours:
+
+```tsx
+<Threadlive apiUrl={apiUrl} assistantAvatar={<img src="/assistant.png" alt="" />} />
+```
+
+```css
+.tl-root { --tl-ai-from: #0e9f6e; --tl-ai-to: #0b6f75; }
+```
+
 ### Spam protection
 
 With Cloudflare Turnstile keys set on the backend (`THREADLIVE_TURNSTILE_SITE_KEY`,

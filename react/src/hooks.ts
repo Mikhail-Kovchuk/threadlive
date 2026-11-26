@@ -421,9 +421,16 @@ export function useChat({ transport, open, visible, getContext, getTurnstileToke
     [transport],
   );
 
+  /** "Talk to a person"; the next poll brings the line saying so. */
+  const handoff = useCallback(async () => {
+    if (!transport.handoff) return;
+    const conversation = await transport.handoff();
+    dispatch({ type: 'conversation', conversation });
+  }, [transport]);
+
   const unread = open && visible ? 0 : (state.conversation?.unread ?? 0);
 
-  return { state, unread, lastAgentId, send, retry, saveEmail, retryBootstrap };
+  return { state, unread, lastAgentId, send, retry, saveEmail, handoff, retryBootstrap };
 }
 
 export function findLast<T>(items: readonly T[], test: (item: T) => boolean): T | undefined {

@@ -64,7 +64,8 @@ export type ChatAction =
     }
   | { type: 'sendFailed'; clientMsgId: string; error?: string }
   | { type: 'read' }
-  | { type: 'emailSaved'; email: string };
+  | { type: 'emailSaved'; email: string }
+  | { type: 'conversation'; conversation: ConversationState };
 
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
@@ -138,6 +139,9 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
 
     case 'emailSaved':
       return state.conversation ? { ...state, conversation: { ...state.conversation, email: action.email } } : state;
+
+    case 'conversation':
+      return { ...state, conversation: action.conversation };
   }
 }
 

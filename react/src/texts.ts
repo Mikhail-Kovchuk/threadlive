@@ -55,6 +55,9 @@ export const DEFAULT_TEXTS: ThreadliveTexts = {
   continueConversation: 'Continue the conversation',
   showMore: 'Show more',
   showLess: 'Show less',
+  aiBadge: 'AI',
+  aiTyping: 'Typing…',
+  talkToPerson: 'Talk to a person',
 };
 
 /**

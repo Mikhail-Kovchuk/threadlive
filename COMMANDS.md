@@ -19,6 +19,9 @@ appear.
 | `php artisan threadlive:test` | Open a test topic in the group, post in it, close it |
 | `php artisan threadlive:faq import faq.json` | Replace the widget's quick answers (checked whole; with a mistake nothing changes). Translates what is missing when `faq.translate` is on |
 | `php artisan threadlive:faq export [faq.json]` | Print (or write) the current FAQ |
+| `php artisan threadlive:make-prompt` | Create the AI assistant's prompt in the app (`app/Threadlive/AssistantPrompt.php`, or the class `assistant.prompt` names) from the package's; it replaces the package's whole as soon as it exists |
+| `php artisan threadlive:assistant show` | Print the prompt as the AI gets it now (which class, with the facts filled in). `--conversation=12` for a real one |
+| `php artisan threadlive:assistant ask "When are you open?"` | Ask the AI once from the terminal: answer or handoff, the reply, the reason and summary for the managers, how long it took. Needs `THREADLIVE_GEMINI_KEY` |
 | `php artisan threadlive:maintain` | Auto-close, delete old topics, "⏰ waiting" alerts, e-mail unread replies, dashboard. Scheduled every 5 min by the package |
 | `php artisan vendor:publish --tag=threadlive-views` | Copy the offline e-mail's views to `resources/views/vendor/threadlive` to reword or restyle it (its strings also go through `__()`, so `lang/{locale}.json` translates them) |
 | `php artisan threadlive:prune` | Delete conversations past `retention_days` with their files and topics. Scheduled daily |
@@ -30,7 +33,8 @@ appear.
 
 | Command | What it does |
 |---|---|
-| ⚙️ Actions (button on the visitor card) | Opens buttons in place: 🌐 translation per language / 🚫 Off, one button per command (asks for its argument), ← Back |
+| ⚙️ Actions (button on the visitor card) | Opens buttons in place: 🌐 translation per language / 🚫 Off, 🤖 AI answers / 🙋 Managers answer (with the assistant on), one button per command (asks for its argument), ← Back |
+| `/ai on` · `/ai off` · `/ai` | In a topic: the AI assistant answers this conversation (at once, if the visitor wrote last) · the managers do · the other way round. Any reply of a manager in the topic, or 🙋 Take, takes it from the assistant too |
 | `/menu` | In a topic: the same buttons posted at the bottom (with 🙋 Take / ✅ Close); the `/menu` message and the previous panel are removed |
 | `/close` | In a conversation's topic: close it (the visitor sees "Conversation closed") |
 | `/translate` | In a topic: translation on for this conversation — visitor messages arrive with a translation into the default language, replies go out in the visitor's language. Again: off |

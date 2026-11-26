@@ -59,6 +59,9 @@ export const TRANSLATIONS: Record<string, ThreadliveTexts> = {
     continueConversation: 'Продовжити розмову',
     showMore: 'Показати більше',
     showLess: 'Згорнути',
+    aiBadge: 'ШІ',
+    aiTyping: 'Пише…',
+    talkToPerson: 'Покликати людину',
   },
   ru: {
     launcher: 'Напишите нам',
@@ -114,6 +117,9 @@ export const TRANSLATIONS: Record<string, ThreadliveTexts> = {
     continueConversation: 'Продолжить разговор',
     showMore: 'Показать больше',
     showLess: 'Свернуть',
+    aiBadge: 'ИИ',
+    aiTyping: 'Печатает…',
+    talkToPerson: 'Позвать человека',
   },
   es: {
     launcher: 'Escríbenos',
@@ -169,6 +175,9 @@ export const TRANSLATIONS: Record<string, ThreadliveTexts> = {
     continueConversation: 'Continuar la conversación',
     showMore: 'Ver más',
     showLess: 'Ver menos',
+    aiBadge: 'IA',
+    aiTyping: 'Escribiendo…',
+    talkToPerson: 'Hablar con una persona',
   },
   pt: {
     launcher: 'Fale conosco',
@@ -224,6 +233,9 @@ export const TRANSLATIONS: Record<string, ThreadliveTexts> = {
     continueConversation: 'Continuar a conversa',
     showMore: 'Ver mais',
     showLess: 'Ver menos',
+    aiBadge: 'IA',
+    aiTyping: 'Digitando…',
+    talkToPerson: 'Falar com uma pessoa',
   },
   de: {
     launcher: 'Schreiben Sie uns',
@@ -279,6 +291,9 @@ export const TRANSLATIONS: Record<string, ThreadliveTexts> = {
     continueConversation: 'Gespräch fortsetzen',
     showMore: 'Mehr anzeigen',
     showLess: 'Weniger anzeigen',
+    aiBadge: 'KI',
+    aiTyping: 'Schreibt…',
+    talkToPerson: 'Mit einem Menschen sprechen',
   },
   fr: {
     launcher: 'Écrivez-nous',
@@ -334,6 +349,9 @@ export const TRANSLATIONS: Record<string, ThreadliveTexts> = {
     continueConversation: 'Reprendre la conversation',
     showMore: 'Afficher plus',
     showLess: 'Afficher moins',
+    aiBadge: 'IA',
+    aiTyping: 'Écrit…',
+    talkToPerson: 'Parler à une personne',
   },
   pl: {
     launcher: 'Napisz do nas',
@@ -389,5 +407,8 @@ export const TRANSLATIONS: Record<string, ThreadliveTexts> = {
     continueConversation: 'Kontynuuj rozmowę',
     showMore: 'Pokaż więcej',
     showLess: 'Pokaż mniej',
+    aiBadge: 'AI',
+    aiTyping: 'Pisze…',
+    talkToPerson: 'Porozmawiaj z człowiekiem',
   },
 };

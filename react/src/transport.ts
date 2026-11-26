@@ -127,6 +127,10 @@ export function createHttpTransport({ apiUrl, getAuthHeaders }: HttpTransportOpt
     markRead: (messageId) => request<void>('POST', '/read', { message_id: messageId }),
 
     saveEmail: (email) => request<void>('POST', '/email', { email }),
+
+    async handoff() {
+      return (await request<{ conversation: ConversationState }>('POST', '/handoff')).conversation;
+    },
   };
 }
 
@@ -188,7 +192,18 @@ export interface DemoTransportOptions {
   faq?: FaqEntry[];
   /** The visitor's languages, best first (the backend reads them from the browser). Default: the browser's. */
   languages?: string[];
+  /**
+   * The AI assistant's name: it answers first (from `assistantReplies`)
+   * until the visitor asks for a person. Default: no assistant.
+   */
+  assistant?: string;
+  assistantReplies?: string[];
 }
+
+const DEMO_ASSISTANT_REPLIES = [
+  'Hi! I’m the AI assistant — our team is open 9:00–23:00, and I can answer the common questions right away.',
+  'That one is for our managers: press “Talk to a person” below, and one of them continues here.',
+];
 
 const DEMO_REPLIES = [
   'Hi! Thanks for writing — let me check that for you.',
@@ -213,6 +228,8 @@ export function createDemoTransport(options: DemoTransportOptions = {}): Threadl
     fallback = null,
     faq = [],
     languages,
+    assistant,
+    assistantReplies = DEMO_ASSISTANT_REPLIES,
   } = options;
 
   const messages: ChatMessage[] = [];
@@ -220,6 +237,7 @@ export function createDemoTransport(options: DemoTransportOptions = {}): Threadl
   let nextId = 1;
   let readUpTo = 0;
   let replyCount = 0;
+  let assistantCount = 0;
 
   const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -248,6 +266,20 @@ export function createDemoTransport(options: DemoTransportOptions = {}): Threadl
     if (conversation) {
       conversation.status = 'answered';
     }
+  };
+
+  const assistantReply = () => {
+    if (!conversation || conversation.handler !== 'ai') return;
+
+    add({
+      direction: 'agent',
+      body: assistantReplies[assistantCount % assistantReplies.length] ?? '',
+      author: assistant ?? 'AI assistant',
+      ai: true,
+    });
+    assistantCount += 1;
+    conversation.status = 'answered';
+    conversation.assistant_typing = false;
   };
 
   return {
@@ -316,12 +348,22 @@ export function createDemoTransport(options: DemoTransportOptions = {}): Threadl
         });
 
       if (!conversation) {
-        conversation = { status: 'waiting', unread: 0, email: null, active: true };
+        conversation = {
+          status: 'waiting',
+          unread: 0,
+          email: null,
+          active: true,
+          handler: assistant ? 'ai' : 'human',
+          assistant_typing: false,
+        };
       } else if (!repeated) {
         conversation.status = 'waiting';
       }
 
-      if (!repeated && online) {
+      if (!repeated && conversation.handler === 'ai') {
+        conversation.assistant_typing = true;
+        setTimeout(assistantReply, replyAfterMs / 2);
+      } else if (!repeated && online) {
         setTimeout(reply, replyAfterMs);
       }
 
@@ -338,6 +380,20 @@ export function createDemoTransport(options: DemoTransportOptions = {}): Threadl
       if (conversation) {
         conversation.email = email;
       }
+    },
+
+    async handoff() {
+      await wait(latencyMs);
+
+      if (conversation && conversation.handler === 'ai') {
+        conversation.handler = 'human';
+        conversation.assistant_typing = false;
+        conversation.status = 'waiting';
+        add({ direction: 'system', body: 'A manager will continue this conversation here.' });
+        if (online) setTimeout(reply, replyAfterMs);
+      }
+
+      return snapshot() as ConversationState;
     },
   };
 }

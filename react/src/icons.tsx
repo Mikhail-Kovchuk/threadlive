@@ -151,3 +151,16 @@ export function ClockIcon({ size = 22 }: IconProps) {
     </svg>
   );
 }
+
+/** The AI assistant's mark: a large four-pointed spark and a small one. */
+export function SparkleIcon({ size = 16 }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <path
+        d="M10 3.5c.5 3.6 2.4 5.5 6 6-3.6.5-5.5 2.4-6 6-.5-3.6-2.4-5.5-6-6 3.6-.5 5.5-2.4 6-6Z"
+        fill="currentColor"
+      />
+      <path d="M18 14.5c.25 1.8 1.2 2.75 3 3-1.8.25-2.75 1.2-3 3-.25-1.8-1.2-2.75-3-3 1.8-.25 2.75-1.2 3-3Z" fill="currentColor" />
+    </svg>
+  );
+}

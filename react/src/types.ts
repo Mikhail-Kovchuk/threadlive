@@ -32,6 +32,8 @@ export interface ChatMessage {
   /** Echoed back for the visitor's own messages, so a retry is recognised. */
   client_msg_id?: string | null;
   attachments?: ChatAttachment[];
+  /** Written by the AI assistant (`author` is its name): the widget marks it "AI". */
+  ai?: boolean;
 }
 
 export interface AttachmentRules {
@@ -57,6 +59,13 @@ export interface ConversationState {
    * live conversation is polled while the panel is closed.
    */
   active: boolean;
+  /**
+   * Who answers: 'ai' — the AI assistant (the widget offers "Talk to a
+   * person"), 'human' — the managers. Missing from older backends: 'human'.
+   */
+  handler?: 'ai' | 'human';
+  /** The assistant is writing its answer. */
+  assistant_typing?: boolean;
 }
 
 export interface SupportHours {
@@ -166,6 +175,11 @@ export interface ThreadliveTransport {
   send(input: SendInput): Promise<SendResult>;
   markRead(messageId: number): Promise<void>;
   saveEmail(email: string): Promise<void>;
+  /**
+   * "Talk to a person": the AI assistant's conversation goes to the managers.
+   * Optional — a transport without it shows no such button.
+   */
+  handoff?(): Promise<ConversationState>;
 }
 
 // --- Props --------------------------------------------------------------------
@@ -183,6 +197,12 @@ interface CommonProps {
   position?: 'right' | 'left';
   /** Shown in the header's round badge; the title's initial otherwise. */
   logo?: ReactNode;
+  /**
+   * The AI assistant's avatar, e.g. `<img src="/bot.png" alt="" />`: it
+   * fills the circle. Default: a spark on the accent colour fading to violet
+   * (`--tl-ai-from`, `--tl-ai-to`).
+   */
+  assistantAvatar?: ReactNode;
   /**
    * The button that opens the chat:
    * 'pill' (default) — icon and `texts.launcher`, round on phones;
@@ -344,4 +364,10 @@ export interface ThreadliveTexts {
   /** Under a long message, shown collapsed. */
   showMore: string;
   showLess: string;
+  /** Next to the AI assistant's name on its replies. */
+  aiBadge: string;
+  /** While the AI assistant writes. */
+  aiTyping: string;
+  /** Under the AI assistant's replies: the managers take over. */
+  talkToPerson: string;
 }

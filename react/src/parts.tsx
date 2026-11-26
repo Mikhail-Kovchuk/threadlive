@@ -25,6 +25,7 @@ import {
   PaperclipIcon,
   PlaneIcon,
   SendIcon,
+  SparkleIcon,
 } from './icons.js';
 import { format } from './texts.js';
 import type { AttachmentRules, ChatMessage, FaqEntry, SupportHours, ThreadliveTexts } from './types.js';
@@ -43,9 +44,27 @@ function tone(name: string): number {
   return Math.abs(hash) % 4;
 }
 
-function Avatar({ name, large = false }: { name: string; large?: boolean }) {
+interface AvatarProps {
+  name: string;
+  large?: boolean;
+  /** The AI assistant: its spark on a gradient — or the site's own image. */
+  ai?: boolean;
+  aiAvatar?: ReactNode;
+}
+
+function Avatar({ name, large = false, ai = false, aiAvatar }: AvatarProps) {
+  const size = large ? 'tl-avatar tl-avatar-lg' : 'tl-avatar';
+
+  if (ai) {
+    return (
+      <span className={`${size} tl-avatar-ai`} data-custom={aiAvatar ? 'true' : undefined} aria-hidden="true">
+        {aiAvatar ?? <SparkleIcon size={large ? 20 : 17} />}
+      </span>
+    );
+  }
+
   return (
-    <span className={large ? 'tl-avatar tl-avatar-lg' : 'tl-avatar'} data-tone={tone(name)} aria-hidden="true">
+    <span className={size} data-tone={tone(name)} aria-hidden="true">
       {initial(name)}
     </span>
   );
@@ -171,16 +190,17 @@ interface PreviewProps {
   message: ChatMessage;
   label: string;
   texts: ThreadliveTexts;
+  aiAvatar?: ReactNode;
   onOpen: () => void;
   onDismiss: () => void;
 }
 
 /** The latest unread reply, above the launcher while the panel is closed. */
-export function Preview({ message, label, texts, onOpen, onDismiss }: PreviewProps) {
+export function Preview({ message, label, texts, aiAvatar, onOpen, onDismiss }: PreviewProps) {
   return (
     <div className="tl-preview">
       <button type="button" className="tl-preview-main" onClick={onOpen}>
-        <Avatar name={message.author ?? label} large />
+        <Avatar name={message.author ?? label} large ai={message.ai === true} aiAvatar={aiAvatar} />
         <span className="tl-preview-text">
           <span className="tl-preview-author">{label}</span>
           <span className="tl-preview-body">{message.body !== '' ? message.body : texts.aFile}</span>
@@ -398,6 +418,8 @@ interface MessageListProps {
   pending: PendingMessage[];
   texts: ThreadliveTexts;
   agentDisplayName: string;
+  /** The site's own image for the AI assistant; its spark otherwise. */
+  aiAvatar?: ReactNode;
   onRetry: (clientMsgId: string) => void;
   /** Below the messages: the closed note, the e-mail card. */
   children?: ReactNode;
@@ -408,7 +430,7 @@ type Row =
   | { kind: 'message'; key: string; message: ChatMessage }
   | { kind: 'pending'; key: string; pending: PendingMessage };
 
-export function MessageList({ messages, pending, texts, agentDisplayName, onRetry, children }: MessageListProps) {
+export function MessageList({ messages, pending, texts, agentDisplayName, aiAvatar, onRetry, children }: MessageListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   // Follow new messages only while the visitor is at the bottom: someone
   // reading further up is not yanked away. Their own send always follows.
@@ -529,10 +551,13 @@ export function MessageList({ messages, pending, texts, agentDisplayName, onRetr
         const label = agentLabel(message.author, agentDisplayName);
 
         return (
-          <div key={row.key} className="tl-msg tl-msg-agent">
-            <Avatar name={message.author ?? agentDisplayName} />
+          <div key={row.key} className="tl-msg tl-msg-agent" data-ai={message.ai ? 'true' : undefined}>
+            <Avatar name={message.author ?? agentDisplayName} ai={message.ai === true} aiAvatar={aiAvatar} />
             <div className="tl-msg-column">
-              <div className="tl-author">{label}</div>
+              <div className="tl-author">
+                {label}
+                {message.ai && <span className="tl-ai-badge">{texts.aiBadge}</span>}
+              </div>
               <MessageFiles attachments={message.attachments} />
               {message.body !== '' && <Bubble body={message.body} texts={texts} />}
               <div className="tl-meta">{timeOf(message.created_at)}</div>
@@ -541,6 +566,53 @@ export function MessageList({ messages, pending, texts, agentDisplayName, onRetr
         );
       })}
       {children}
+    </div>
+  );
+}
+
+// --- AI assistant ----------------------------------------------------------------
+
+interface AssistantRowProps {
+  texts: ThreadliveTexts;
+  /** The assistant is writing: its avatar and three dots. */
+  typing: boolean;
+  aiAvatar?: ReactNode;
+  /** "Talk to a person", or null for no button. */
+  onHandoff: (() => Promise<void>) | null;
+}
+
+/** Under the assistant's replies: its "typing…", and the way to a person. */
+export function AssistantRow({ texts, typing, aiAvatar, onHandoff }: AssistantRowProps) {
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <div className="tl-assistant-row">
+      {typing && (
+        <div className="tl-typing-row" role="status">
+          <Avatar name="AI" ai aiAvatar={aiAvatar} />
+          <div className="tl-typing">
+            <span className="tl-typing-dots" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+            <span className="tl-sr-only">{texts.aiTyping}</span>
+          </div>
+        </div>
+      )}
+      {onHandoff && (
+        <button
+          type="button"
+          className="tl-handoff"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            onHandoff().finally(() => setBusy(false));
+          }}
+        >
+          {texts.talkToPerson}
+        </button>
+      )}
     </div>
   );
 }

@@ -15,7 +15,7 @@ import {
 } from 'react';
 import { checkFiles } from './attachments.js';
 import { findLast, useAttention, useChat, useDocumentVisible, useLatest, useMediaQuery } from './hooks.js';
-import { Composer, EmailCard, Header, Launcher, MessageList, Preview, Welcome, agentLabel } from './parts.js';
+import { AssistantRow, Composer, EmailCard, Header, Launcher, MessageList, Preview, Welcome, agentLabel } from './parts.js';
 import { textsFor } from './texts.js';
 import { createHttpTransport } from './transport.js';
 import { useTurnstile } from './turnstile.js';
@@ -323,8 +323,17 @@ const Widget = forwardRef<ThreadliveHandle, ThreadliveProps>(function Widget(pro
                   pending={state.pending}
                   texts={texts}
                   agentDisplayName={agentName}
+                  aiAvatar={props.assistantAvatar}
                   onRetry={chat.retry}
                 >
+                  {state.conversation?.handler === 'ai' && state.conversation.status !== 'closed' && (
+                    <AssistantRow
+                      texts={texts}
+                      aiAvatar={props.assistantAvatar}
+                      typing={state.conversation.assistant_typing === true}
+                      onHandoff={transport.handoff ? () => chat.handoff().catch(() => undefined) : null}
+                    />
+                  )}
                   {state.conversation?.status === 'closed' && <p className="tl-system">{texts.closedNote}</p>}
                   {!bootstrap.online &&
                     (state.pending.length > 0 || state.messages.some((m) => m.direction === 'visitor')) && (
@@ -370,6 +379,7 @@ const Widget = forwardRef<ThreadliveHandle, ThreadliveProps>(function Widget(pro
           message={preview}
           label={agentLabel(preview.author, agentName)}
           texts={texts}
+          aiAvatar={props.assistantAvatar}
           onOpen={openPanel}
           onDismiss={() => setDismissedPreview(preview.id)}
         />

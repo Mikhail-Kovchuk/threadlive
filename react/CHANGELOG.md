@@ -4,7 +4,17 @@ All notable changes to `threadlive-react`. The backend,
 `threadlive/threadlive-laravel`, is released with the same version numbers;
 use the two at the same version.
 
-## Unreleased
+## 0.2.0 — 2026-11-26
+
+- **The AI assistant:** its own avatar — a spark on the accent colour
+  fading to violet (`--tl-ai-from`, `--tl-ai-to`), or your image with the
+  `assistantAvatar` prop — never a person's initial; its replies carry an "AI" badge (`message.ai`),
+  three dots show while it writes (`conversation.assistant_typing`), and
+  "Talk to a person" under them hands the conversation to the managers
+  (`transport.handoff()`, optional — a custom transport without it shows no
+  button). `createDemoTransport({ assistant: 'Ava' })` plays it without a
+  backend. New texts: `aiBadge`, `aiTyping`, `talkToPerson`, in all eight
+  languages.
 
 - **Quick answers on the first screen** (`bootstrap.faq`, or the `faq`
   prop): one opens at a time, without a request; "Still need help? Write to

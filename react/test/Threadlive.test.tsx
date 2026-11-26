@@ -745,6 +745,79 @@ describe('Threadlive', () => {
     });
   });
 
+  describe('the AI assistant', () => {
+    const withAi: ConversationState = { status: 'answered', unread: 0, active: true, handler: 'ai' };
+    const aiReply: ChatMessage = {
+      id: 7,
+      direction: 'agent',
+      body: 'We are open 9 to 6.',
+      author: 'Ava',
+      ai: true,
+      created_at: new Date().toISOString(),
+    };
+
+    it('marks its replies, shows it typing, and hands over to a person on request', async () => {
+      const transport = {
+        ...fakeTransport(boot({ conversation: { ...withAi, assistant_typing: true } })),
+        handoff: vi.fn(async (): Promise<ConversationState> => ({ ...withAi, handler: 'human', status: 'waiting' })),
+      };
+      transport.messages.mockResolvedValue({ messages: [aiReply], conversation: { ...withAi, assistant_typing: true } });
+      render(<Threadlive transport={transport} />);
+      await openChat();
+
+      expect(await screen.findByText('We are open 9 to 6.')).toBeTruthy();
+      expect(screen.getByText('AI')).toBeTruthy();
+      expect(screen.getByText('Typing…')).toBeTruthy();
+
+      transport.messages.mockResolvedValue({ messages: [], conversation: { ...withAi, handler: 'human', status: 'waiting' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Talk to a person' }));
+
+      await waitFor(() => expect(transport.handoff).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Talk to a person' })).toBeNull());
+      expect(screen.queryByText('Typing…')).toBeNull();
+    });
+
+    it('offers no "Talk to a person" with a transport that cannot hand over, or once the managers answer', async () => {
+      const transport = fakeTransport(boot({ conversation: withAi }));
+      transport.messages.mockResolvedValue({ messages: [aiReply], conversation: withAi });
+      render(<Threadlive transport={transport} />);
+      await openChat();
+
+      expect(await screen.findByText('We are open 9 to 6.')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Talk to a person' })).toBeNull();
+    });
+
+    it('gives the assistant its own avatar — the spark, or the site\'s image — and managers their initials', async () => {
+      const transport = fakeTransport(boot({ conversation: withAi }));
+      transport.messages.mockResolvedValue({ messages: [aiReply, agentMessage(8, 'Maria here.')], conversation: withAi });
+      const { container, unmount } = render(<Threadlive transport={transport} />);
+      await openChat();
+      await screen.findByText('Maria here.');
+
+      const avatars = container.querySelectorAll('.tl-msg-agent .tl-avatar');
+      expect(avatars[0]?.classList.contains('tl-avatar-ai')).toBe(true);
+      expect(avatars[0]?.querySelector('svg')).toBeTruthy();
+      expect(avatars[1]?.classList.contains('tl-avatar-ai')).toBe(false);
+      expect(avatars[1]?.textContent).toBe('M');
+      unmount();
+
+      render(<Threadlive transport={transport} assistantAvatar={<img src="/bot.png" alt="" />} />);
+      await openChat();
+      await screen.findByText('Maria here.');
+      expect(document.querySelector('.tl-avatar-ai img')?.getAttribute('src')).toBe('/bot.png');
+    });
+
+    it('speaks the visitor\'s language', async () => {
+      const transport = { ...fakeTransport(boot({ languages: ['uk'], conversation: withAi })), handoff: vi.fn() };
+      transport.messages.mockResolvedValue({ messages: [aiReply], conversation: withAi });
+      render(<Threadlive transport={transport} />);
+      fireEvent.click(await launcher(/./));
+
+      expect(await screen.findByRole('button', { name: 'Покликати людину' })).toBeTruthy();
+      expect(screen.getByText('ШІ')).toBeTruthy();
+    });
+  });
+
   it('turns the theme into CSS variables, leaving the rest to the stylesheet', async () => {
     const { container } = render(
       <Threadlive transport={fakeTransport()} theme={{ accent: '#ff0000', offsetY: '80px' }} />,
