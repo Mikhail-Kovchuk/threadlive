@@ -28,7 +28,15 @@ import {
   SparkleIcon,
 } from './icons.js';
 import { format } from './texts.js';
-import type { AttachmentRules, ChatMessage, FaqEntry, SupportHours, ThreadliveTexts } from './types.js';
+import type {
+  AttachmentRules,
+  ChatMessage,
+  ConversationRating,
+  FaqEntry,
+  RatingValue,
+  SupportHours,
+  ThreadliveTexts,
+} from './types.js';
 
 // --- Small helpers --------------------------------------------------------------
 
@@ -612,6 +620,101 @@ export function AssistantRow({ texts, typing, aiAvatar, onHandoff }: AssistantRo
         >
           {texts.talkToPerson}
         </button>
+      )}
+    </div>
+  );
+}
+
+// --- Rating ----------------------------------------------------------------------
+
+interface RatingCardProps {
+  texts: ThreadliveTexts;
+  rating: ConversationRating;
+  onRate: (value: RatingValue, comment?: string) => Promise<void>;
+}
+
+/**
+ * Under a closed conversation: 👍 / 👎, then an optional comment, then
+ * thanks. The thumb can be changed until the comment is sent.
+ */
+export function RatingCard({ texts, rating, onRate }: RatingCardProps) {
+  const id = useId();
+  const [comment, setComment] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  if (rating.value !== null && rating.comment !== null) {
+    return (
+      <div className="tl-card tl-rating" role="status">
+        {texts.rateThanks}
+      </div>
+    );
+  }
+
+  const run = async (value: RatingValue, text?: string) => {
+    if (busy) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      await onRate(value, text);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const thumb = (value: RatingValue, emoji: string, label: string) => (
+    <button
+      type="button"
+      className="tl-rate"
+      aria-pressed={rating.value === value}
+      aria-label={label}
+      title={label}
+      disabled={busy}
+      onClick={() => void run(value)}
+    >
+      <span aria-hidden="true">{emoji}</span>
+    </button>
+  );
+
+  return (
+    <div className="tl-card tl-rating">
+      <p className="tl-card-title">{rating.value === null ? texts.rateTitle : texts.rateThanks}</p>
+      <div className="tl-rate-row">
+        {thumb('good', '👍', texts.rateGood)}
+        {thumb('bad', '👎', texts.rateBad)}
+      </div>
+      {rating.value !== null && (
+        <form
+          className="tl-rate-form"
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            const text = comment.trim();
+            if (text !== '' && rating.value !== null) void run(rating.value, text);
+          }}
+        >
+          <label className="tl-sr-only" htmlFor={id}>
+            {texts.rateCommentPlaceholder}
+          </label>
+          <textarea
+            id={id}
+            className="tl-input tl-rate-comment"
+            rows={2}
+            maxLength={1000}
+            placeholder={texts.rateCommentPlaceholder}
+            value={comment}
+            onChange={(event) => setComment(event.target.value)}
+          />
+          <button type="submit" className="tl-button" disabled={busy || comment.trim() === ''}>
+            {texts.rateSend}
+          </button>
+        </form>
+      )}
+      {failed && (
+        <p className="tl-error" role="alert">
+          {texts.notSent}
+        </p>
       )}
     </div>
   );

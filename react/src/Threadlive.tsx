@@ -15,7 +15,18 @@ import {
 } from 'react';
 import { checkFiles } from './attachments.js';
 import { findLast, useAttention, useChat, useDocumentVisible, useLatest, useMediaQuery } from './hooks.js';
-import { AssistantRow, Composer, EmailCard, Header, Launcher, MessageList, Preview, Welcome, agentLabel } from './parts.js';
+import {
+  AssistantRow,
+  Composer,
+  EmailCard,
+  Header,
+  Launcher,
+  MessageList,
+  Preview,
+  RatingCard,
+  Welcome,
+  agentLabel,
+} from './parts.js';
 import { textsFor } from './texts.js';
 import { createHttpTransport } from './transport.js';
 import { useTurnstile } from './turnstile.js';
@@ -335,6 +346,9 @@ const Widget = forwardRef<ThreadliveHandle, ThreadliveProps>(function Widget(pro
                     />
                   )}
                   {state.conversation?.status === 'closed' && <p className="tl-system">{texts.closedNote}</p>}
+                  {state.conversation?.status === 'closed' && state.conversation.rating && transport.rate && (
+                    <RatingCard texts={texts} rating={state.conversation.rating} onRate={chat.rate} />
+                  )}
                   {!bootstrap.online &&
                     (state.pending.length > 0 || state.messages.some((m) => m.direction === 'visitor')) && (
                       <EmailCard

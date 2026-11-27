@@ -58,6 +58,12 @@ export const DEFAULT_TEXTS: ThreadliveTexts = {
   aiBadge: 'AI',
   aiTyping: 'Typing…',
   talkToPerson: 'Talk to a person',
+  rateTitle: 'How did we do?',
+  rateGood: 'Good',
+  rateBad: 'Bad',
+  rateCommentPlaceholder: 'Anything to add? (optional)',
+  rateSend: 'Send',
+  rateThanks: 'Thank you for your feedback!',
 };
 
 /**

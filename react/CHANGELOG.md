@@ -4,6 +4,22 @@ All notable changes to `threadlive-react`. The backend,
 `threadlive/threadlive-laravel`, is released with the same version numbers;
 use the two at the same version.
 
+## 0.3.0 — 2026-11-27
+
+- **Rating a closed conversation.** When the backend asks for one
+  (`conversation.rating`), a card under the closed conversation offers
+  👍 / 👎, then an optional comment, then thanks; the thumb can change until
+  the comment is sent. New optional `ThreadliveTransport.rate()` (the HTTP
+  transport posts `/rating`; without it, no card), types
+  `ConversationRating` and `RatingValue`, texts `rateTitle`, `rateGood`,
+  `rateBad`, `rateCommentPlaceholder`, `rateSend`, `rateThanks` in all
+  eight languages. The demo transport closes the conversation after a
+  reply with `closeAfterMs`.
+- **Fix:** `import 'threadlive-react/styles.css'` type-checks under
+  `noUncheckedSideEffectImports` (on by default from TypeScript 6, and in
+  editors that ship it): the package now has a declaration for it, so an
+  app needs no `declare module` of its own.
+
 ## 0.2.1 — 2026-11-26
 
 - The widget of 0.2.0, released with the backend's 0.2.1: 0.2.0 did not

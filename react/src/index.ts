@@ -8,11 +8,13 @@ export { TRANSLATIONS } from './translations.js';
 export type {
   Bootstrap,
   ChatMessage,
+  ConversationRating,
   ConversationState,
   ConversationStatus,
   FaqEntry,
   MessageDirection,
   MessagesResult,
+  RatingValue,
   SendContext,
   SendInput,
   SendResult,

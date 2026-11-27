@@ -95,6 +95,13 @@ to your managers. Your own avatar for it, or other colours:
 .tl-root { --tl-ai-from: #0e9f6e; --tl-ai-to: #0b6f75; }
 ```
 
+### Rating
+
+Once a conversation someone answered is closed, a card under it asks
+👍 / 👎 and then for a comment (the backend's `rating`, on by default);
+your managers see it in the topic and in the weekly report. Nothing to set
+up here; a custom transport takes part by implementing `rate()`.
+
 ### Spam protection
 
 With Cloudflare Turnstile keys set on the backend (`THREADLIVE_TURNSTILE_SITE_KEY`,

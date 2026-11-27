@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { chatReducer, initialChatState, uuid } from './chat.js';
 import { ThreadliveRequestError } from './transport.js';
-import type { ThreadliveTransport } from './types.js';
+import type { RatingValue, ThreadliveTransport } from './types.js';
 
 /** A ref that always holds the latest value: for callbacks read later, without re-subscribing. */
 export function useLatest<T>(value: T): { current: T } {
@@ -428,9 +428,19 @@ export function useChat({ transport, open, visible, getContext, getTurnstileToke
     dispatch({ type: 'conversation', conversation });
   }, [transport]);
 
+  /** 👍 / 👎 for the closed conversation, then the same with a comment. */
+  const rate = useCallback(
+    async (value: RatingValue, comment?: string) => {
+      if (!transport.rate) return;
+      const conversation = await transport.rate(value, comment);
+      dispatch({ type: 'conversation', conversation });
+    },
+    [transport],
+  );
+
   const unread = open && visible ? 0 : (state.conversation?.unread ?? 0);
 
-  return { state, unread, lastAgentId, send, retry, saveEmail, handoff, retryBootstrap };
+  return { state, unread, lastAgentId, send, retry, saveEmail, handoff, rate, retryBootstrap };
 }
 
 export function findLast<T>(items: readonly T[], test: (item: T) => boolean): T | undefined {

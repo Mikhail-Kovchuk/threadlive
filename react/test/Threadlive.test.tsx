@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -8,6 +8,7 @@ import {
   type ChatMessage,
   type ConversationState,
   type MessagesResult,
+  type RatingValue,
   type SendInput,
   type SendResult,
   type ThreadliveHandle,
@@ -815,6 +816,78 @@ describe('Threadlive', () => {
 
       expect(await screen.findByRole('button', { name: 'Покликати людину' })).toBeTruthy();
       expect(screen.getByText('ШІ')).toBeTruthy();
+    });
+  });
+
+  describe('the rating', () => {
+    const closed: ConversationState = {
+      status: 'closed',
+      unread: 0,
+      active: false,
+      rating: { value: null, comment: null },
+    };
+    const rated = (value: RatingValue, comment: string | null = null): ConversationState => ({
+      ...closed,
+      rating: { value, comment },
+    });
+
+    async function openClosed(transport: ReturnType<typeof fakeTransport>) {
+      transport.messages.mockResolvedValue({ messages: [agentMessage(7, 'Done.')], conversation: closed });
+      render(<Threadlive transport={transport} />);
+      await openChat();
+      fireEvent.click(await screen.findByRole('button', { name: /Continue the conversation/ }));
+      await screen.findByText('Done.');
+    }
+
+    it('asks 👍 / 👎 under a closed conversation, then a comment, then thanks', async () => {
+      const transport = {
+        ...fakeTransport(boot({ conversation: closed })),
+        rate: vi.fn(async (value: RatingValue, comment?: string) => rated(value, comment ?? null)),
+      };
+      await openClosed(transport);
+
+      expect(screen.getByText('How did we do?')).toBeTruthy();
+      transport.messages.mockResolvedValue({ messages: [], conversation: rated('bad') });
+      fireEvent.click(screen.getByRole('button', { name: 'Bad' }));
+      await waitFor(() => expect(transport.rate).toHaveBeenCalledWith('bad', undefined));
+
+      const field = await screen.findByPlaceholderText('Anything to add? (optional)');
+      expect(screen.getByRole('button', { name: 'Bad' }).getAttribute('aria-pressed')).toBe('true');
+      const card = within(document.querySelector<HTMLElement>('.tl-rating')!);
+      expect(card.getByRole('button', { name: 'Send' }).hasAttribute('disabled')).toBe(true);
+
+      transport.messages.mockResolvedValue({ messages: [], conversation: rated('bad', 'Too slow.') });
+      fireEvent.change(field, { target: { value: '  Too slow.  ' } });
+      fireEvent.click(card.getByRole('button', { name: 'Send' }));
+
+      await waitFor(() => expect(transport.rate).toHaveBeenLastCalledWith('bad', 'Too slow.'));
+      expect(await screen.findByText('Thank you for your feedback!')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Good' })).toBeNull();
+    });
+
+    it('asks nothing with a transport that cannot take it, or when the backend asks none', async () => {
+      await openClosed(fakeTransport(boot({ conversation: closed })));
+      expect(screen.queryByText('How did we do?')).toBeNull();
+      cleanup();
+
+      const transport = { ...fakeTransport(boot({ conversation: { ...closed, rating: null } })), rate: vi.fn() };
+      transport.messages.mockResolvedValue({ messages: [agentMessage(7, 'Done.')], conversation: { ...closed, rating: null } });
+      render(<Threadlive transport={transport} />);
+      await openChat();
+      fireEvent.click(await screen.findByRole('button', { name: /Continue the conversation/ }));
+      await screen.findByText('Done.');
+      expect(screen.queryByText('How did we do?')).toBeNull();
+    });
+
+    it('speaks the visitor\'s language', async () => {
+      const transport = { ...fakeTransport(boot({ languages: ['uk'], conversation: closed })), rate: vi.fn() };
+      transport.messages.mockResolvedValue({ messages: [agentMessage(7, 'Done.')], conversation: closed });
+      render(<Threadlive transport={transport} />);
+      fireEvent.click(await launcher(/./));
+      fireEvent.click(await screen.findByRole('button', { name: /Продовжити розмову/ }));
+
+      expect(await screen.findByText('Як ми впоралися?')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Погано' })).toBeTruthy();
     });
   });
 

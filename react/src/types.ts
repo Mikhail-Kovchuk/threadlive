@@ -66,6 +66,19 @@ export interface ConversationState {
   handler?: 'ai' | 'human';
   /** The assistant is writing its answer. */
   assistant_typing?: boolean;
+  /**
+   * The visitor's rating of the closed conversation: null (or missing) when
+   * none is asked — not closed, nobody answered, or the backend's
+   * config rating is off; `value` null while asked and not given.
+   */
+  rating?: ConversationRating | null;
+}
+
+export type RatingValue = 'good' | 'bad';
+
+export interface ConversationRating {
+  value: RatingValue | null;
+  comment: string | null;
 }
 
 export interface SupportHours {
@@ -180,6 +193,11 @@ export interface ThreadliveTransport {
    * Optional — a transport without it shows no such button.
    */
   handoff?(): Promise<ConversationState>;
+  /**
+   * 👍 / 👎 for the closed conversation, then the same with a comment.
+   * Optional — a transport without it asks for no rating.
+   */
+  rate?(rating: RatingValue, comment?: string): Promise<ConversationState>;
 }
 
 // --- Props --------------------------------------------------------------------
@@ -370,4 +388,12 @@ export interface ThreadliveTexts {
   aiTyping: string;
   /** Under the AI assistant's replies: the managers take over. */
   talkToPerson: string;
+  /** Under a closed conversation: 👍 / 👎. */
+  rateTitle: string;
+  rateGood: string;
+  rateBad: string;
+  /** After a thumb: an optional comment. */
+  rateCommentPlaceholder: string;
+  rateSend: string;
+  rateThanks: string;
 }

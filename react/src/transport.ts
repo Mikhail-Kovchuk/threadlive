@@ -131,6 +131,12 @@ export function createHttpTransport({ apiUrl, getAuthHeaders }: HttpTransportOpt
     async handoff() {
       return (await request<{ conversation: ConversationState }>('POST', '/handoff')).conversation;
     },
+
+    async rate(rating, comment) {
+      return (
+        await request<{ conversation: ConversationState }>('POST', '/rating', comment ? { rating, comment } : { rating })
+      ).conversation;
+    },
   };
 }
 
@@ -198,6 +204,11 @@ export interface DemoTransportOptions {
    */
   assistant?: string;
   assistantReplies?: string[];
+  /**
+   * The agent closes the conversation this long after each reply, and the
+   * widget asks for a rating. Default: never closed.
+   */
+  closeAfterMs?: number;
 }
 
 const DEMO_ASSISTANT_REPLIES = [
@@ -230,6 +241,7 @@ export function createDemoTransport(options: DemoTransportOptions = {}): Threadl
     languages,
     assistant,
     assistantReplies = DEMO_ASSISTANT_REPLIES,
+    closeAfterMs,
   } = options;
 
   const messages: ChatMessage[] = [];
@@ -265,6 +277,17 @@ export function createDemoTransport(options: DemoTransportOptions = {}): Threadl
 
     if (conversation) {
       conversation.status = 'answered';
+    }
+
+    if (closeAfterMs !== undefined) {
+      const answered = replyCount;
+      setTimeout(() => {
+        // Only when the visitor did not write again meanwhile.
+        if (!conversation || conversation.status !== 'answered' || replyCount !== answered) return;
+        add({ direction: 'system', body: 'Conversation closed' });
+        conversation.status = 'closed';
+        conversation.rating = { value: null, comment: null };
+      }, closeAfterMs);
     }
   };
 
@@ -358,6 +381,7 @@ export function createDemoTransport(options: DemoTransportOptions = {}): Threadl
         };
       } else if (!repeated) {
         conversation.status = 'waiting';
+        conversation.rating = null;
       }
 
       if (!repeated && conversation.handler === 'ai') {
@@ -392,6 +416,17 @@ export function createDemoTransport(options: DemoTransportOptions = {}): Threadl
         add({ direction: 'system', body: 'A manager will continue this conversation here.' });
         if (online) setTimeout(reply, replyAfterMs);
       }
+
+      return snapshot() as ConversationState;
+    },
+
+    async rate(rating, comment) {
+      await wait(latencyMs);
+
+      if (!conversation || conversation.status !== 'closed') {
+        throw new Error('There is nothing to rate yet.');
+      }
+      conversation.rating = { value: rating, comment: comment?.trim() || (conversation.rating?.comment ?? null) };
 
       return snapshot() as ConversationState;
     },

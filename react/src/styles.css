@@ -958,6 +958,81 @@
   gap: 8px;
 }
 
+/* The rating of a closed conversation. */
+.tl-root .tl-rating {
+  align-items: center;
+  text-align: center;
+}
+
+.tl-root .tl-rating .tl-card-title {
+  margin-bottom: 0;
+}
+
+.tl-rate-row {
+  display: flex;
+  gap: 12px;
+}
+
+.tl-root .tl-rate {
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--tl-border);
+  border-radius: 999px;
+  background: var(--tl-panel-bg);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.tl-root .tl-rate:hover:not(:disabled) {
+  border-color: var(--tl-accent);
+  transform: scale(1.06);
+}
+
+.tl-root .tl-rate[aria-pressed='true'] {
+  border-color: var(--tl-accent);
+  background: color-mix(in srgb, var(--tl-accent) 12%, var(--tl-panel-bg));
+}
+
+.tl-root .tl-rate:focus-visible {
+  outline: 2px solid var(--tl-accent);
+  outline-offset: 2px;
+}
+
+.tl-root .tl-rate:disabled {
+  cursor: default;
+}
+
+.tl-rate-form {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 8px;
+}
+
+.tl-root .tl-rate-comment {
+  height: auto;
+  min-height: 64px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 15px;
+  resize: vertical;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-root .tl-rate {
+    transition: none;
+  }
+
+  .tl-root .tl-rate:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
 .tl-label {
   font-size: 13px;
   font-weight: 600;
