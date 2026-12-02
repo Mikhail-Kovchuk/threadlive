@@ -77,8 +77,9 @@ const Widget = forwardRef<ThreadliveHandle, ThreadliveProps>(function Widget(pro
       createHttpTransport({
         apiUrl: props.apiUrl ?? '',
         getAuthHeaders: () => getAuthHeaders.current?.() ?? {},
+        channel: props.channel,
       }),
-    [props.transport, props.apiUrl, getAuthHeaders],
+    [props.transport, props.apiUrl, props.channel, getAuthHeaders],
   );
 
   const [open, setOpen] = useState(false);

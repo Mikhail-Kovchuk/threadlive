@@ -26,6 +26,8 @@ export interface HttpTransportOptions {
   /** e.g. `https://api.example.com/threadlive` */
   apiUrl: string;
   getAuthHeaders?: () => Record<string, string> | Promise<Record<string, string>>;
+  /** The backend's channel (config threadlive.channels); none: its default one. */
+  channel?: string;
 }
 
 const TOKEN_KEY = 'threadlive:token';
@@ -34,18 +36,23 @@ const TOKEN_KEY = 'threadlive:token';
  * The transport for the Laravel package's routes.
  *
  * A guest is known by the token the first sent message returns; it is kept in
- * localStorage (per API) and sent as X-Threadlive-Token. A signed-in visitor
- * is known by whatever `getAuthHeaders` adds.
+ * localStorage (per API and channel) and sent as X-Threadlive-Token. A
+ * signed-in visitor is known by whatever `getAuthHeaders` adds. A channel goes
+ * as X-Threadlive-Channel.
  */
-export function createHttpTransport({ apiUrl, getAuthHeaders }: HttpTransportOptions): ThreadliveTransport {
+export function createHttpTransport({ apiUrl, getAuthHeaders, channel }: HttpTransportOptions): ThreadliveTransport {
   const base = apiUrl.replace(/\/+$/, '');
-  const tokenKey = `${TOKEN_KEY}:${base}`;
+  const tokenKey = channel ? `${TOKEN_KEY}:${base}:${channel}` : `${TOKEN_KEY}:${base}`;
 
   async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
     const headers: Record<string, string> = {
       Accept: 'application/json',
       ...(await getAuthHeaders?.()),
     };
+
+    if (channel) {
+      headers['X-Threadlive-Channel'] = channel;
+    }
 
     const token = readStorage(tokenKey);
     if (token) {

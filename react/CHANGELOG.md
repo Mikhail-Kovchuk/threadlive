@@ -4,6 +4,15 @@ All notable changes to `threadlive-react`. The backend,
 `threadlive/threadlive-laravel`, is released with the same version numbers;
 use the two at the same version.
 
+## 0.4.0 — 2026-12-02
+
+- **`channel` prop**, for a backend that serves several websites' chats
+  (its config `channels`): `<Threadlive apiUrl="…" channel="partners" />`
+  writes to that channel's support group, with its settings. Sent as
+  `X-Threadlive-Channel` (allowed by the default CORS config of Laravel);
+  a guest's token is kept per channel. Left out: the backend's default
+  channel, as before. `createHttpTransport({ channel })` takes it too.
+
 ## 0.3.0 — 2026-11-27
 
 - **Rating a closed conversation.** When the backend asks for one

@@ -95,6 +95,13 @@ to your managers. Your own avatar for it, or other colours:
 .tl-root { --tl-ai-from: #0e9f6e; --tl-ai-to: #0b6f75; }
 ```
 
+### Several websites, one backend
+
+When the backend serves several websites' chats (its config `channels`),
+name this site's: `<Threadlive apiUrl="…" channel="partners" />`. Its
+messages go to that channel's support group, with that channel's settings.
+Without `channel`, the backend's default one.
+
 ### Rating
 
 Once a conversation someone answered is closed, a card under it asks

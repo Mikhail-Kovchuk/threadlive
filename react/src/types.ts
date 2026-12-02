@@ -270,6 +270,12 @@ interface HttpProps {
   apiUrl: string;
   /** Headers for every request — where your own auth goes, e.g. a JWT. */
   getAuthHeaders?: () => Record<string, string> | Promise<Record<string, string>>;
+  /**
+   * Which of the backend's chats this is, when one backend serves several
+   * websites (config threadlive.channels): its support group, its settings.
+   * Left out: the backend's default one.
+   */
+  channel?: string;
   transport?: never;
 }
 
@@ -277,6 +283,7 @@ interface TransportProps {
   transport: ThreadliveTransport;
   apiUrl?: never;
   getAuthHeaders?: never;
+  channel?: never;
 }
 
 export type ThreadliveProps = CommonProps & (HttpProps | TransportProps);

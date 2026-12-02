@@ -44,6 +44,30 @@ describe('createHttpTransport', () => {
     expect(pollInit?.headers).toMatchObject({ 'X-Threadlive-Token': 'secret-token', Authorization: 'Bearer jwt' });
   });
 
+  it('names its channel on every request, and keeps a guest token per channel', async () => {
+    const sent = (token: string) =>
+      json(201, {
+        message: { id: 1, direction: 'visitor', body: 'Hi', created_at: '2026-11-18T10:00:00Z' },
+        conversation: { status: 'waiting', unread: 0 },
+        visitor_token: token,
+      });
+    const partners = createHttpTransport({ apiUrl: API, channel: 'partners' });
+    const shop = createHttpTransport({ apiUrl: API });
+
+    fetchMock.mockResolvedValueOnce(sent('partners-token'));
+    await partners.send({ body: 'Hi', client_msg_id: 'id-1' });
+    fetchMock.mockResolvedValueOnce(json(404, { message: 'There is no conversation yet.' }));
+    await shop.messages(null);
+    fetchMock.mockResolvedValueOnce(json(200, { messages: [], conversation: null }));
+    await partners.messages(null);
+
+    const headers = fetchMock.mock.calls.map(([, init]) => (init?.headers ?? {}) as Record<string, string>);
+    expect(headers[0]?.['X-Threadlive-Channel']).toBe('partners');
+    expect(headers[1]?.['X-Threadlive-Channel']).toBeUndefined();
+    expect(headers[1]?.['X-Threadlive-Token']).toBeUndefined();
+    expect(headers[2]).toMatchObject({ 'X-Threadlive-Channel': 'partners', 'X-Threadlive-Token': 'partners-token' });
+  });
+
   it('sends files as multipart, and makes the file links absolute', async () => {
     const transport = createHttpTransport({ apiUrl: API });
     fetchMock.mockResolvedValueOnce(
